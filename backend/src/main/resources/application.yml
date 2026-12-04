@@ -1,0 +1,50 @@
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: always
+    include-binding-errors: always
+
+spring:
+  application:
+    name: stylematch-backend
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:mysql}
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 15MB
+  jpa:
+    open-in-view: false
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+
+# Security & JWT Configuration
+jwt:
+  secret: ${JWT_SECRET:4c8a9f3b2e1d7a6c5b4e3f2a1d0c9b8a7f6e5d4c3b2a1f0e9d8c7b6a5f4e3d2c8b7a6f5e4d3c2b1a0f9e8d7c6b5a4f3e2d1c0b}
+  expiration-ms: ${JWT_EXPIRATION_MS:86400000} # 24 hours
+  refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000} # 7 days
+
+# Razorpay Payment Gateway Configuration
+razorpay:
+  key-id: ${RAZORPAY_KEY_ID:rzp_test_YourTestKeyIdHere}
+  key-secret: ${RAZORPAY_KEY_SECRET:YourRazorpaySecretKeyHere}
+  webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:YourWebhookSecretHere}
+  currency: INR
+
+# CORS Configuration
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173}
+  upload:
+    dir: ${UPLOAD_DIR:uploads}
+
+# OpenAPI / Swagger
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: method

@@ -24,26 +24,24 @@ if not api_key:
 client = genai.Client(api_key=api_key)
 
 
-def generate_reply(messages):
-    if not isinstance(messages, list):
-        raise gr.Error("Conversation must be a list of messages.")
+
+def generate_reply(message, history):
+    if not isinstance(message, str) or not message.strip():
+        raise gr.Error("Please enter a message.")
 
     conversation = []
 
-    for message in messages[-8:]:
-        if not isinstance(message, dict):
+    for item in (history or [])[-7:]:
+        if not isinstance(item, dict):
             continue
 
-        role = message.get("role")
-        content = message.get("content")
+        role = item.get("role")
+        content = item.get("content")
 
-        if role not in ("user", "assistant") or not isinstance(content, str):
-            continue
+        if role in ("user", "assistant") and isinstance(content, str):
+            conversation.append(f"{role.upper()}: {content[:1000]}")
 
-        conversation.append(f"{role.upper()}: {content[:1000]}")
-
-    if not conversation or not conversation[-1].startswith("USER:"):
-        raise gr.Error("A user message is required.")
+    conversation.append(f"USER: {message[:1000]}")
 
     prompt = "\n".join(conversation)
 
@@ -69,17 +67,17 @@ def generate_reply(messages):
         raise
     except Exception as error:
         print(f"Gemini API error: {error}")
-        raise gr.Error("The AI assistant is temporarily unavailable. Please try again.")
+        raise gr.Error(
+            "The AI assistant is temporarily unavailable. Please try again."
+        )
 
 
-demo = gr.Interface(
+demo = gr.ChatInterface(
     fn=generate_reply,
-    inputs=gr.JSON(label="Conversation"),
-    outputs=gr.Textbox(label="Reply"),
     title="StyleMatch Fashion Assistant",
-    description="Your AI assistant for fashion and outfit advice.",
-    api_name="chat",
-).queue(max_size=10)
+    description="Ask me anything about fashion, outfits, and styling!",
+    type="messages",
+)
 
 
 if __name__ == "__main__":

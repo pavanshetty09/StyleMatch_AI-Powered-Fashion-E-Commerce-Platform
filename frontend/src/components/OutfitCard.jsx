@@ -27,6 +27,8 @@ export default function OutfitCard({ outfit }) {
           src={outfit.imageUrl || 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800&q=80'}
           alt={outfit.title}
           className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700 ease-out"
+          loading="lazy"
+          decoding="async"
         />
 
         <div className="absolute top-3 left-3 bg-black/85 backdrop-blur-sm text-white text-[9px] uppercase tracking-[0.2em] px-2.5 py-1 font-semibold">
@@ -63,6 +65,8 @@ export default function OutfitCard({ outfit }) {
                       src={item.product?.primaryImageUrl || item.product?.images?.[0]?.imageUrl}
                       alt={item.product?.title}
                       className="w-full h-full object-cover"
+                      loading="lazy"
+                      decoding="async"
                     />
                   </div>
                 ))}

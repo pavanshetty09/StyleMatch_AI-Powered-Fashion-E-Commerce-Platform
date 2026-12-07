@@ -31,9 +31,11 @@ export default function HomePage() {
         {/* Background photo */}
         <div className="absolute inset-0 z-0">
           <img
-            src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=1800&q=85"
+            src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1600&q=75"
             alt="StyleMatch High Fashion Hero"
-            className="w-full h-full object-cover object-center opacity-45 scale-105 animate-pulse duration-[12000ms]"
+            className="w-full h-full object-cover object-center opacity-45 scale-105"
+            fetchPriority="high"
+            decoding="async"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
         </div>
@@ -153,6 +155,8 @@ export default function HomePage() {
                   src={item.img}
                   alt={item.title}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                  loading="lazy"
+                  decoding="async"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-5 text-white">
                   <h3 className="font-serif text-lg font-bold">{item.title}</h3>

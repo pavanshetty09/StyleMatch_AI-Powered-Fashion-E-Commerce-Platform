@@ -4,6 +4,17 @@ import { Heart, ShoppingBag, Star } from 'lucide-react';
 import { useWishlist } from '../context/WishlistContext';
 import { useCart } from '../context/CartContext';
 
+function optimizeImageUrl(imageUrl, width) {
+  if (!imageUrl?.startsWith('https://images.unsplash.com/')) return imageUrl;
+
+  const url = new URL(imageUrl);
+  url.searchParams.set('auto', 'format');
+  url.searchParams.set('fit', 'crop');
+  url.searchParams.set('w', String(width));
+  url.searchParams.set('q', '75');
+  return url.toString();
+}
+
 export default function ProductCard({ product }) {
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { addToCart } = useCart();
@@ -11,7 +22,10 @@ export default function ProductCard({ product }) {
 
   const price = Number(product.price);
   const discountPrice = product.discountPrice ? Number(product.discountPrice) : null;
-  const primaryImg = product.primaryImageUrl || product.images?.[0]?.imageUrl || 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=600&q=80';
+  const primaryImg = optimizeImageUrl(
+    product.primaryImageUrl || product.images?.[0]?.imageUrl || 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=600&q=80',
+    480
+  );
   const secondaryImg = product.images?.[1]?.imageUrl || primaryImg;
 
   const handleQuickAdd = async (e) => {
@@ -33,6 +47,7 @@ export default function ProductCard({ product }) {
           alt={product.title}
           className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700 ease-out"
           loading="lazy"
+          decoding="async"
         />
 
         {/* Badges */}

@@ -96,7 +96,7 @@ export default function ProductDetailPage() {
                   selectedImg === img.imageUrl ? 'border-black' : 'border-neutral-200 opacity-70 hover:opacity-100'
                 }`}
               >
-                <img src={img.imageUrl} alt="" className="w-full h-full object-cover" />
+                <img src={img.imageUrl} alt="" className="w-full h-full object-cover" loading="lazy" decoding="async" />
               </button>
             ))}
           </div>
@@ -107,6 +107,8 @@ export default function ProductDetailPage() {
               src={selectedImg || product.primaryImageUrl}
               alt={product.title}
               className="w-full h-full object-cover object-top"
+              fetchPriority="high"
+              decoding="async"
             />
           </div>
         </div>

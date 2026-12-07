@@ -2,6 +2,8 @@ package com.stylematch.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.stylematch.dto.AssistantChatRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -21,6 +23,7 @@ import java.util.Map;
 @Service
 public class HuggingFaceChatService {
 
+    private static final Logger logger = LoggerFactory.getLogger(HuggingFaceChatService.class);
     private static final String SYSTEM_PROMPT = """
             You are StyleMatch's friendly fashion and outfit assistant. Give concise, practical advice about
             clothing, colors, fit, occasions, and outfit coordination. Keep recommendations inclusive and
@@ -38,7 +41,7 @@ public class HuggingFaceChatService {
     public HuggingFaceChatService(
             RestTemplate restTemplate,
             @Value("${huggingface.token:}") String token,
-            @Value("${huggingface.model:Qwen/Qwen2.5-7B-Instruct}") String model,
+            @Value("${huggingface.model:openai/gpt-oss-20b}") String model,
             @Value("${huggingface.chat.completions-url:https://router.huggingface.co/v1/chat/completions}") String completionsUrl
     ) {
         this.restTemplate = restTemplate;
@@ -79,6 +82,20 @@ public class HuggingFaceChatService {
                     JsonNode.class
             );
         } catch (RestClientResponseException exception) {
+            int upstreamStatus = exception.getStatusCode().value();
+            logger.warn("Hugging Face request failed for model {} with status {}", model, upstreamStatus);
+            if (upstreamStatus == 401 || upstreamStatus == 403) {
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                        "Hugging Face rejected HF_TOKEN. Check that it is valid and has Inference Providers permission.");
+            }
+            if (upstreamStatus == 429) {
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                        "Hugging Face rate limit or usage quota was reached. Please try again later.");
+            }
+            if (upstreamStatus == 400 || upstreamStatus == 404) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                        "The configured Hugging Face model is unavailable. Set HF_MODEL to a model with a live Inference Provider.");
+            }
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "Fashion assistant could not complete the request. Please try again later.");
         } catch (ResourceAccessException exception) {

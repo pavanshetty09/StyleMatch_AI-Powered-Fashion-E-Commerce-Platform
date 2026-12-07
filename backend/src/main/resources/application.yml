@@ -43,7 +43,7 @@ app:
 # Hugging Face Inference Providers
 huggingface:
   token: ${HF_TOKEN:}
-  model: ${HF_MODEL:Qwen/Qwen2.5-7B-Instruct}
+  model: ${HF_MODEL:openai/gpt-oss-20b}
   chat:
     completions-url: ${HF_CHAT_COMPLETIONS_URL:https://router.huggingface.co/v1/chat/completions}
 

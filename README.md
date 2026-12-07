@@ -176,7 +176,7 @@ The floating StyleMatch Assistant calls Hugging Face Inference Providers from th
 
 ```powershell
 $env:HF_TOKEN = 'hf_your_token'
-$env:HF_MODEL = 'Qwen/Qwen2.5-7B-Instruct'
+$env:HF_MODEL = 'openai/gpt-oss-20b'
 ```
 
 Start or restart the backend after setting the variables. For production, add `HF_TOKEN` and optionally `HF_MODEL` to the backend host's environment settings. The default API URL is `https://router.huggingface.co/v1/chat/completions` and can be overridden with `HF_CHAT_COMPLETIONS_URL`. Available models and usage limits depend on your Hugging Face account and the selected inference provider.

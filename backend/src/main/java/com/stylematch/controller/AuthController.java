@@ -12,6 +12,7 @@ import com.stylematch.repository.RoleRepository;
 import com.stylematch.repository.SellerProfileRepository;
 import com.stylematch.repository.UserRepository;
 import com.stylematch.security.JwtTokenProvider;
+import com.stylematch.service.EmailService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -53,6 +54,9 @@ public class AuthController {
 
     @Autowired
     private JwtTokenProvider tokenProvider;
+
+    @Autowired
+    private EmailService emailService;
 
     @PostMapping("/login")
     @Operation(summary = "User Login with email and password")
@@ -125,6 +129,8 @@ public class AuthController {
         List<String> userRoles = savedUser.getRoles().stream()
                 .map(Role::getName)
                 .collect(Collectors.toList());
+
+        emailService.sendWelcomeEmail(savedUser);
 
         AuthResponse authResponse = new AuthResponse(jwt, refreshToken, savedUser.getId(), savedUser.getEmail(), savedUser.getFullName(), userRoles);
         return ResponseEntity.ok(ApiResponse.success("Registration successful", authResponse));

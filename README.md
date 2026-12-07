@@ -182,7 +182,9 @@ The floating StyleMatch Assistant uses a small model hosted in a public Hugging 
 
 No Hugging Face API token is needed for this public Space. Do not use the paid `router.huggingface.co` Inference Providers endpoint for this free setup.
 
-The assistant provides general styling advice only; it is not connected to current products, inventory, customer accounts, or orders. Messages are sent to your public Space to generate responses, so users should not include sensitive information.
+Configure the backend's SMTP settings (`MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, and `MAIL_FROM`) as deployment secrets to enable email. These settings send a welcome message after registration and order details after checkout. Signed-in customers can also email the latest assistant reply to an address they enter and confirm. If SMTP is not configured, transactional email failures are logged and do not prevent registration or checkout; assistant-email requests report delivery errors.
+
+Messages are sent to your public Space to generate responses, so users should not include passwords, payment details, or other sensitive information.
 
 ---
 

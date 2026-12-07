@@ -8,6 +8,7 @@ import com.stylematch.exception.BadRequestException;
 import com.stylematch.repository.OrderRepository;
 import com.stylematch.repository.UserRepository;
 import com.stylematch.service.OrderService;
+import com.stylematch.service.EmailService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -33,6 +34,9 @@ public class OrderController {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private EmailService emailService;
+
     @PostMapping
     @Operation(summary = "Create new order from active shopping cart")
     public ResponseEntity<ApiResponse<Order>> createOrder(
@@ -40,6 +44,7 @@ public class OrderController {
             @Valid @RequestBody CheckoutRequest request
     ) {
         Order order = orderService.createOrder(authentication.getName(), request);
+        emailService.sendOrderConfirmation(authentication.getName(), order);
         return ResponseEntity.ok(ApiResponse.success("Order created successfully", order));
     }
 

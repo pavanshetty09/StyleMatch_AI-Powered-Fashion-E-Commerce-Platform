@@ -1,5 +1,5 @@
-
 import os
+import time
 import gradio as gr
 from google import genai
 from google.genai import types
@@ -46,15 +46,28 @@ def generate_reply(message, history):
     prompt = "\n".join(conversation)
 
     try:
-        response = client.models.generate_content(
-            model=MODEL_ID,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                system_instruction=SYSTEM_PROMPT,
-                temperature=0.7,
-                max_output_tokens=300,
-            ),
-        )
+        response = None
+
+        for attempt in range(3):
+            try:
+                response = client.models.generate_content(
+                    model=MODEL_ID,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        system_instruction=SYSTEM_PROMPT,
+                        temperature=0.7,
+                        max_output_tokens=300,
+                    ),
+                )
+                break
+
+            except Exception as error:
+                print(f"Gemini attempt {attempt + 1} failed: {error}")
+
+                if attempt == 2:
+                    raise
+
+                time.sleep(2 ** (attempt + 1))
 
         reply = (response.text or "").strip()
 

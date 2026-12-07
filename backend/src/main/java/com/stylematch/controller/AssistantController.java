@@ -12,12 +12,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.mail.MailException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.client.RestClientException;
 
 import java.util.Map;
 
@@ -57,7 +57,7 @@ public class AssistantController {
         }
         try {
             emailService.sendAssistantReply(request.recipient(), request.content());
-        } catch (MailException | IllegalStateException exception) {
+        } catch (RestClientException | IllegalStateException exception) {
             logger.error("Failed to send an assistant reply email.", exception);
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                     .body(ApiResponse.error("Email delivery is unavailable. Please try again later."));

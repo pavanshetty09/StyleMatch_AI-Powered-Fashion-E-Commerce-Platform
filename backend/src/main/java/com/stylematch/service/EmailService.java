@@ -3,37 +3,38 @@ package com.stylematch.service;
 import com.stylematch.entity.Order;
 import com.stylematch.entity.OrderItem;
 import com.stylematch.entity.User;
-import jakarta.mail.MessagingException;
-import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.MailException;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 import java.math.BigDecimal;
 import java.text.NumberFormat;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 @Service
 public class EmailService {
 
     private static final Logger logger = LoggerFactory.getLogger(EmailService.class);
+    private static final String RESEND_API_URL = "https://api.resend.com";
 
-    private final ObjectProvider<JavaMailSender> mailSenderProvider;
-    private final String mailHost;
+    private final RestClient restClient;
+    private final String apiKey;
     private final String fromAddress;
 
     public EmailService(
-            ObjectProvider<JavaMailSender> mailSenderProvider,
-            @Value("${spring.mail.host:}") String mailHost,
+            RestClient.Builder restClientBuilder,
+            @Value("${app.email.api-key:}") String apiKey,
             @Value("${app.email.from:}") String fromAddress
     ) {
-        this.mailSenderProvider = mailSenderProvider;
-        this.mailHost = mailHost;
+        this.restClient = restClientBuilder.baseUrl(RESEND_API_URL).build();
+        this.apiKey = apiKey;
         this.fromAddress = fromAddress;
     }
 
@@ -96,32 +97,29 @@ public class EmailService {
     private void sendTransactionalEmail(String recipient, String subject, String body, String emailType) {
         try {
             send(recipient, subject, body);
-        } catch (MailException | IllegalStateException exception) {
+            logger.info("Resend accepted the StyleMatch {} email.", emailType);
+        } catch (RestClientException | IllegalStateException exception) {
             logger.error("Failed to send the StyleMatch {} email.", emailType, exception);
         }
     }
 
     private void send(String recipient, String subject, String body) {
-        if (mailHost.isBlank() || fromAddress.isBlank()) {
-            throw new IllegalStateException("Configure MAIL_HOST and MAIL_FROM to enable email delivery.");
+        if (apiKey.isBlank() || fromAddress.isBlank()) {
+            throw new IllegalStateException("Configure RESEND_API_KEY and MAIL_FROM to enable email delivery.");
         }
 
-        JavaMailSender mailSender = mailSenderProvider.getIfAvailable();
-        if (mailSender == null) {
-            throw new IllegalStateException("Email delivery is not configured.");
-        }
-
-        MimeMessage message = mailSender.createMimeMessage();
-        try {
-            MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
-            helper.setFrom(fromAddress);
-            helper.setTo(recipient);
-            helper.setSubject(subject);
-            helper.setText(body, false);
-        } catch (MessagingException exception) {
-            throw new IllegalStateException("Could not prepare the email message.", exception);
-        }
-        mailSender.send(message);
+        restClient.post()
+                .uri("/emails")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of(
+                        "from", fromAddress,
+                        "to", List.of(recipient),
+                        "subject", subject,
+                        "text", body
+                ))
+                .retrieve()
+                .toBodilessEntity();
     }
 
     private String formatCurrency(BigDecimal amount) {

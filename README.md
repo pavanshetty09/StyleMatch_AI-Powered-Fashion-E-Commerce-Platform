@@ -182,7 +182,7 @@ The floating StyleMatch Assistant uses a small model hosted in a public Hugging 
 
 No Hugging Face API token is needed for this public Space. Do not use the paid `router.huggingface.co` Inference Providers endpoint for this free setup.
 
-Configure the backend's SMTP settings (`MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, and `MAIL_FROM`) as deployment secrets to enable email. These settings send a welcome message after registration and order details after checkout. Signed-in customers can also email the latest assistant reply to an address they enter and confirm. If SMTP is not configured, transactional email failures are logged and do not prevent registration or checkout; assistant-email requests report delivery errors.
+To enable email on Render, create a [Resend](https://resend.com/) account, verify a sender domain/address, and create an API key. Set `RESEND_API_KEY` and `MAIL_FROM` in the backend service's Environment settings; `MAIL_FROM` must use a sender verified with Resend. These settings send a welcome message after registration and order details after checkout. Signed-in customers can also email the latest assistant reply to an address they enter and confirm. If Resend is not configured or rejects a request, transactional email failures are logged and do not prevent registration or checkout; assistant-email requests report delivery errors. Resend API keys and sender setup are documented at [Resend's API documentation](https://resend.com/docs/api-reference/emails/send-email).
 
 Messages are sent to your public Space to generate responses, so users should not include passwords, payment details, or other sensitive information.
 

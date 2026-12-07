@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Bot, Send, Sparkles, X } from 'lucide-react';
-import api from '../services/api';
 
 const greeting = {
   role: 'assistant',
@@ -31,10 +30,34 @@ export default function ChatAssistant() {
     setSending(true);
 
     try {
-      const response = await api.post('/assistant/chat', { message, history });
-      setMessages((current) => [...current, { role: 'assistant', content: response.data.data.reply }]);
-    } catch (requestError) {
-      setError(requestError.response?.data?.message || 'The assistant is unavailable right now. Please try again shortly.');
+const response = await fetch(
+  'https://stylematch-ai-oregon.onrender.com/gradio_api/run/chat',
+  {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      data: [message, history],
+    }),
+  }
+);
+
+if (!response.ok) {
+  throw new Error('The AI assistant is unavailable. Please try again.');
+}
+
+const result = await response.json();
+const reply = result.data?.[0];
+
+if (!reply) {
+  throw new Error('The AI assistant returned an empty response.');
+}
+
+setMessages((current) => [...current, { role: 'assistant', content: reply }]);
+} catch (requestError) {
+  console.error('AI Assistant Error:', requestError);
+  setError(requestError.message || 'The assistant is unavailable right now. Please try again shortly.');
     } finally {
       setSending(false);
     }
@@ -120,7 +143,7 @@ export default function ChatAssistant() {
                 <Send size={16} />
               </button>
             </div>
-            <p className="mt-2 text-[10px] text-neutral-400">Messages go to Hugging Face. Don’t share sensitive details; live inventory and orders aren’t connected.</p>
+            <p className="mt-2 text-[10px] text-neutral-400">Messages are handled by the StyleMatch AI assistant. Don’t share sensitive details; live inventory and orders aren’t connected.</p>
           </form>
         </section>
       )}

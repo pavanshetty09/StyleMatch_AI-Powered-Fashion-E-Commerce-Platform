@@ -4,7 +4,7 @@ import gradio as gr
 from google import genai
 from google.genai import types
 
-MODEL_ID = "gemini-3.8-flash"
+MODEL_ID = "gemini-3.5-flash-lite"
 
 SYSTEM_PROMPT = (
     "You are StyleMatch's friendly fashion and outfit assistant. Give concise, "

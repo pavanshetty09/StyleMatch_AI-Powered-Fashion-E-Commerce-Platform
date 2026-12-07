@@ -2,7 +2,17 @@ spring:
   datasource:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:stylematch_db}?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
     username: ${DB_USER:root}
-    password: ${DB_PASSWORD:root}
+    password: Paramesh@20042026-12-07T06:33:33.364Z  INFO 7 --- [stylematch-backend] [io-10000-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-07T06:33:33.455Z  INFO 7 --- [stylematch-backend] [io-10000-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-07T06:33:33.456Z  INFO 7 --- [stylematch-backend] [io-10000-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
+==> Your service is live 🎉
+==> 
+==> ///////////////////////////////////////////////////////////
+==> 
+==> Available at your primary URL https://stylematch-ai-powered-fashion-e-commerce.onrender.com
+==> 
+==> ///////////////////////////////////////////////////////////
+2026-12-07T06:34:31.458Z  WARN 7 --- [stylematch-backend] [o-10000-exec-10] c.s.service.HuggingFaceChatService       : Hugging Face request failed for model openai/gpt-oss-20b with status 402
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     database-platform: org.hibernate.dialect.MySQLDialect

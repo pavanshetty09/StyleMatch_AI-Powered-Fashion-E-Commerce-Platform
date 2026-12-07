@@ -6,7 +6,6 @@ import com.stylematch.entity.User;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -22,7 +21,7 @@ import java.util.Map;
 public class EmailService {
 
     private static final Logger logger = LoggerFactory.getLogger(EmailService.class);
-    private static final String RESEND_API_URL = "https://api.resend.com";
+    private static final String BREVO_API_URL = "https://api.brevo.com/v3/smtp/email";
 
     private final RestClient restClient;
     private final String apiKey;
@@ -33,7 +32,7 @@ public class EmailService {
             @Value("${app.email.api-key:}") String apiKey,
             @Value("${app.email.from:}") String fromAddress
     ) {
-        this.restClient = restClientBuilder.baseUrl(RESEND_API_URL).build();
+        this.restClient = restClientBuilder.build();
         this.apiKey = apiKey;
         this.fromAddress = fromAddress;
     }
@@ -97,7 +96,7 @@ public class EmailService {
     private void sendTransactionalEmail(String recipient, String subject, String body, String emailType) {
         try {
             send(recipient, subject, body);
-            logger.info("Resend accepted the StyleMatch {} email.", emailType);
+            logger.info("Brevo accepted the StyleMatch {} email.", emailType);
         } catch (RestClientException | IllegalStateException exception) {
             logger.error("Failed to send the StyleMatch {} email.", emailType, exception);
         }
@@ -105,18 +104,21 @@ public class EmailService {
 
     private void send(String recipient, String subject, String body) {
         if (apiKey.isBlank() || fromAddress.isBlank()) {
-            throw new IllegalStateException("Configure RESEND_API_KEY and MAIL_FROM to enable email delivery.");
+            throw new IllegalStateException("Configure BREVO_API_KEY and MAIL_FROM to enable email delivery.");
         }
 
         restClient.post()
-                .uri("/emails")
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey)
+                .uri(BREVO_API_URL)
+                .header("api-key", apiKey)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of(
-                        "from", fromAddress,
-                        "to", List.of(recipient),
+                        "sender", Map.of(
+                                "name", "StyleMatch",
+                                "email", fromAddress
+                        ),
+                        "to", List.of(Map.of("email", recipient)),
                         "subject", subject,
-                        "text", body
+                        "textContent", body
                 ))
                 .retrieve()
                 .toBodilessEntity();

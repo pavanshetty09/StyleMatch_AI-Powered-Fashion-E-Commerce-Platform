@@ -26,16 +26,17 @@ class EmailServiceTest {
     }
 
     @Test
-    void sendsAssistantReplyThroughResendApi() {
+    void sendsAssistantReplyThroughBrevoApi() {
         EmailService service = new EmailService(
-                restClientBuilder, "re_test_key", "StyleMatch <mail@example.com>");
-        server.expect(requestTo("https://api.resend.com/emails"))
+                restClientBuilder, "test-brevo-key", "mail@example.com");
+        server.expect(requestTo("https://api.brevo.com/v3/smtp/email"))
                 .andExpect(method(HttpMethod.POST))
-                .andExpect(header("Authorization", "Bearer re_test_key"))
-                .andExpect(jsonPath("$.from").value("StyleMatch <mail@example.com>"))
-                .andExpect(jsonPath("$.to[0]").value("customer@example.com"))
+                .andExpect(header("api-key", "test-brevo-key"))
+                .andExpect(jsonPath("$.sender.name").value("StyleMatch"))
+                .andExpect(jsonPath("$.sender.email").value("mail@example.com"))
+                .andExpect(jsonPath("$.to[0].email").value("customer@example.com"))
                 .andExpect(jsonPath("$.subject").value("Your StyleMatch style advice"))
-                .andExpect(jsonPath("$.text").value("Try a cream blazer with navy trousers."))
+                .andExpect(jsonPath("$.textContent").value("Try a cream blazer with navy trousers."))
                 .andRespond(withSuccess("{\"id\":\"email_test_id\"}", MediaType.APPLICATION_JSON));
 
         service.sendAssistantReply("customer@example.com", "Try a cream blazer with navy trousers.");
@@ -44,9 +45,9 @@ class EmailServiceTest {
     }
 
     @Test
-    void rejectsEmailSendingWhenResendIsNotConfigured() {
+    void rejectsEmailSendingWhenBrevoIsNotConfigured() {
         EmailService service = new EmailService(
-                restClientBuilder, "", "StyleMatch <mail@example.com>");
+                restClientBuilder, "", "mail@example.com");
 
         assertThrows(IllegalStateException.class,
                 () -> service.sendAssistantReply("customer@example.com", "Style advice."));

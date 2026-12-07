@@ -14,7 +14,7 @@ public class AssistantHttpConfig {
     public RestTemplate assistantRestTemplate(RestTemplateBuilder builder) {
         return builder
                 .setConnectTimeout(Duration.ofSeconds(5))
-                .setReadTimeout(Duration.ofSeconds(45))
+                .setReadTimeout(Duration.ofSeconds(180))
                 .build();
     }
 }

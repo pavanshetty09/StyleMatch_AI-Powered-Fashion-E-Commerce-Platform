@@ -1,5 +1,6 @@
 package com.stylematch.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.stylematch.dto.AssistantChatRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,16 +16,15 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 class HuggingFaceChatServiceTest {
 
-    private static final String COMPLETIONS_URL = "https://router.huggingface.co/v1/chat/completions";
+    private static final String SPACE_URL = "https://stylematch-assistant.hf.space";
 
     private RestTemplate restTemplate;
     private MockRestServiceServer server;
@@ -36,19 +36,19 @@ class HuggingFaceChatServiceTest {
     }
 
     @Test
-    void sendsPromptAndConversationToHuggingFace() {
+    void sendsConversationToSpaceAndReturnsCompletedReply() {
         HuggingFaceChatService service = new HuggingFaceChatService(
-                restTemplate, "hf-test-token", "openai/gpt-oss-20b", COMPLETIONS_URL);
-        server.expect(requestTo(COMPLETIONS_URL))
+                restTemplate, new ObjectMapper(), SPACE_URL);
+        server.expect(requestTo(SPACE_URL + "/gradio_api/call/chat"))
                 .andExpect(method(HttpMethod.POST))
-                .andExpect(header("Authorization", "Bearer hf-test-token"))
-                .andExpect(jsonPath("$.model").value("openai/gpt-oss-20b"))
-                .andExpect(jsonPath("$.messages[0].role").value("system"))
-                .andExpect(jsonPath("$.messages[1].content").value("I like neutral colors."))
-                .andExpect(jsonPath("$.messages[2].content").value("Suggest a smart-casual outfit."))
-                .andRespond(withSuccess("""
-                        {"choices":[{"message":{"content":"Try tailored trousers with a relaxed knit."}}]}
-                        """, MediaType.APPLICATION_JSON));
+                .andExpect(jsonPath("$.data[0][0].content").value("I like neutral colors."))
+                .andExpect(jsonPath("$.data[0][1].content").value("Suggest a smart-casual outfit."))
+                .andRespond(withSuccess("{\"event_id\":\"test-event-123\"}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(SPACE_URL + "/gradio_api/call/chat/test-event-123"))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess(
+                        "event: complete\ndata: [\"Try tailored trousers with a relaxed knit.\"]\n\n",
+                        MediaType.TEXT_EVENT_STREAM));
 
         String reply = service.reply(new AssistantChatRequest(
                 "Suggest a smart-casual outfit.",
@@ -59,58 +59,45 @@ class HuggingFaceChatServiceTest {
     }
 
     @Test
-    void reportsMissingHuggingFaceTokenAsServiceUnavailable() {
+    void reportsMissingSpaceUrlAsServiceUnavailable() {
         HuggingFaceChatService service = new HuggingFaceChatService(
-                restTemplate, "", "openai/gpt-oss-20b", COMPLETIONS_URL);
+                restTemplate, new ObjectMapper(), "");
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
                 () -> service.reply(new AssistantChatRequest("What should I wear?", List.of())));
 
         assertEquals(503, exception.getStatusCode().value());
+        assertTrue(exception.getReason().contains("HF_SPACE_URL"));
         server.verify();
     }
 
     @Test
-    void reportsInvalidProviderResponseAsBadGateway() {
+    void rejectsInvalidGradioQueueResponse() {
         HuggingFaceChatService service = new HuggingFaceChatService(
-                restTemplate, "hf-test-token", "openai/gpt-oss-20b", COMPLETIONS_URL);
-        server.expect(requestTo(COMPLETIONS_URL))
+                restTemplate, new ObjectMapper(), SPACE_URL);
+        server.expect(requestTo(SPACE_URL + "/gradio_api/call/chat"))
                 .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
                 () -> service.reply(new AssistantChatRequest("What should I wear?", List.of())));
 
         assertEquals(502, exception.getStatusCode().value());
+        assertTrue(exception.getReason().contains("queue response"));
         server.verify();
     }
 
     @Test
-    void explainsWhenConfiguredModelHasNoInferenceProvider() {
+    void reportsUnavailableSpaceAsBadGateway() {
         HuggingFaceChatService service = new HuggingFaceChatService(
-                restTemplate, "hf-test-token", "unsupported/model", COMPLETIONS_URL);
-        server.expect(requestTo(COMPLETIONS_URL))
+                restTemplate, new ObjectMapper(), SPACE_URL);
+        server.expect(requestTo(SPACE_URL + "/gradio_api/call/chat"))
                 .andRespond(withStatus(HttpStatus.NOT_FOUND));
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
                 () -> service.reply(new AssistantChatRequest("What should I wear?", List.of())));
 
         assertEquals(502, exception.getStatusCode().value());
-        assertTrue(exception.getReason().contains("HF_MODEL"));
-        server.verify();
-    }
-
-    @Test
-    void explainsWhenHuggingFaceRejectsTheToken() {
-        HuggingFaceChatService service = new HuggingFaceChatService(
-                restTemplate, "hf-test-token", "openai/gpt-oss-20b", COMPLETIONS_URL);
-        server.expect(requestTo(COMPLETIONS_URL))
-                .andRespond(withStatus(HttpStatus.UNAUTHORIZED));
-
-        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
-                () -> service.reply(new AssistantChatRequest("What should I wear?", List.of())));
-
-        assertEquals(503, exception.getStatusCode().value());
-        assertTrue(exception.getReason().contains("HF_TOKEN"));
+        assertTrue(exception.getReason().contains("HF_SPACE_URL"));
         server.verify();
     }
 }

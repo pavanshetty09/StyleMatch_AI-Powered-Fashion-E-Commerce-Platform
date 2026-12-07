@@ -172,16 +172,17 @@ CREATE DATABASE stylematch_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 ### Hugging Face Fashion Assistant
 
-The floating StyleMatch Assistant calls Hugging Face Inference Providers from the backend. Create a Hugging Face token with **Inference Providers** permission in [Hugging Face token settings](https://huggingface.co/settings/tokens), then set these variables on the backend (never add the token to a `VITE_` variable or frontend deployment):
+The floating StyleMatch Assistant uses a small model hosted in a public Hugging Face Gradio Space. This avoids paid Inference Providers, but free ZeroGPU use has daily quotas and can queue or sleep.
 
-```powershell
-$env:HF_TOKEN = 'hf_your_token'
-$env:HF_MODEL = 'openai/gpt-oss-20b'
-```
+1. Create a **public Gradio Space** in [Hugging Face Spaces](https://huggingface.co/new-space).
+2. In the Space's **Settings → Hardware**, choose **ZeroGPU**. Free ZeroGPU hosting requires a verified email and an account in good standing that is at least 30 days old; free accounts have a daily GPU quota.
+3. Upload the files from `huggingface-space/` into the Space repository and wait for the Space to finish building.
+4. Copy the Space's `https://<username>-<space-name>.hf.space` URL and add it to the Render backend service as `HF_SPACE_URL`.
+5. Redeploy the backend and test the chat widget.
 
-Start or restart the backend after setting the variables. For production, add `HF_TOKEN` and optionally `HF_MODEL` to the backend host's environment settings. The default API URL is `https://router.huggingface.co/v1/chat/completions` and can be overridden with `HF_CHAT_COMPLETIONS_URL`. Available models and usage limits depend on your Hugging Face account and the selected inference provider.
+No Hugging Face API token is needed for this public Space. Do not use the paid `router.huggingface.co` Inference Providers endpoint for this free setup.
 
-The assistant provides general styling advice only; it is not connected to current products, inventory, customer accounts, or orders. Chat messages are sent to Hugging Face to generate responses, so users should not include sensitive information.
+The assistant provides general styling advice only; it is not connected to current products, inventory, customer accounts, or orders. Messages are sent to your public Space to generate responses, so users should not include sensitive information.
 
 ---
 

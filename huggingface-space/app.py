@@ -1,69 +1,75 @@
+
+import os
 import gradio as gr
-import spaces
-import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from google import genai
+from google.genai import types
 
-MODEL_ID = "Qwen/Qwen2.5-1.5B-Instruct"
+MODEL_ID = "gemini-3.8-flash"
+
 SYSTEM_PROMPT = (
-    "You are StyleMatch's friendly fashion and outfit assistant. Give concise, practical advice "
-    "about clothing, colors, fit, occasions, and outfit coordination. Keep recommendations inclusive "
-    "and respectful. You do not have access to the live product catalog, inventory, customer accounts, "
-    "orders, or payments, so never claim a product is available or state a current price or order status. "
-    "When asked about those details, direct the customer to browse the shop or their account dashboard. "
-    "Do not request passwords, payment card details, or other sensitive information."
+    "You are StyleMatch's friendly fashion and outfit assistant. Give concise, "
+    "practical advice about clothing, colors, fit, occasions, and outfit coordination. "
+    "Keep recommendations inclusive and respectful. You do not have access to the "
+    "live product catalog, inventory, customer accounts, orders, or payments, so never "
+    "claim a product is available or state a current price or order status. When asked "
+    "about those details, direct the customer to browse the shop or their account "
+    "dashboard. Do not request passwords, payment card details, or other sensitive information."
 )
 
-tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
-model = AutoModelForCausalLM.from_pretrained(
-    MODEL_ID,
-    torch_dtype=torch.float16,
-)
-model.to("cuda")
-model.eval()
+api_key = os.environ.get("GEMINI_API_KEY")
+
+if not api_key:
+    raise RuntimeError("GEMINI_API_KEY environment variable is missing.")
+
+client = genai.Client(api_key=api_key)
 
 
-@spaces.GPU(duration=120)
 def generate_reply(messages):
     if not isinstance(messages, list):
         raise gr.Error("Conversation must be a list of messages.")
 
-    conversation = [{"role": "system", "content": SYSTEM_PROMPT}]
+    conversation = []
+
     for message in messages[-8:]:
         if not isinstance(message, dict):
             continue
+
         role = message.get("role")
         content = message.get("content")
+
         if role not in ("user", "assistant") or not isinstance(content, str):
             continue
-        conversation.append({"role": role, "content": content[:1000]})
 
-    if not conversation or conversation[-1]["role"] != "user":
+        conversation.append(f"{role.upper()}: {content[:1000]}")
+
+    if not conversation or not conversation[-1].startswith("USER:"):
         raise gr.Error("A user message is required.")
 
-    input_ids = tokenizer.apply_chat_template(
-        conversation,
-        tokenize=True,
-        add_generation_prompt=True,
-        return_tensors="pt",
-    ).to("cuda")
+    prompt = "\n".join(conversation)
 
-    with torch.inference_mode():
-        generated_ids = model.generate(
-            input_ids,
-            max_new_tokens=160,
-            do_sample=True,
-            temperature=0.7,
-            top_p=0.9,
-            pad_token_id=tokenizer.eos_token_id,
+    try:
+        response = client.models.generate_content(
+            model=MODEL_ID,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=SYSTEM_PROMPT,
+                temperature=0.7,
+                max_output_tokens=300,
+            ),
         )
 
-    reply = tokenizer.decode(
-        generated_ids[0][input_ids.shape[-1]:],
-        skip_special_tokens=True,
-    ).strip()
-    if not reply:
-        raise gr.Error("The model returned an empty reply.")
-    return reply
+        reply = (response.text or "").strip()
+
+        if not reply:
+            raise gr.Error("The AI returned an empty reply.")
+
+        return reply
+
+    except gr.Error:
+        raise
+    except Exception as error:
+        print(f"Gemini API error: {error}")
+        raise gr.Error("The AI assistant is temporarily unavailable. Please try again.")
 
 
 demo = gr.Interface(
@@ -71,9 +77,11 @@ demo = gr.Interface(
     inputs=gr.JSON(label="Conversation"),
     outputs=gr.Textbox(label="Reply"),
     title="StyleMatch Fashion Assistant",
-    description="A small Qwen model providing general outfit and styling advice.",
+    description="Your AI assistant for fashion and outfit advice.",
     api_name="chat",
 ).queue(max_size=10)
 
+
 if __name__ == "__main__":
-    demo.launch()
+    port = int(os.environ.get("PORT", "7860"))
+    demo.launch(server_name="0.0.0.0", server_port=port)

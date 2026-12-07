@@ -170,12 +170,25 @@ CREATE DATABASE stylematch_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
    ```
 2. Open your browser at: `http://localhost:5173`
 
+### Hugging Face Fashion Assistant
+
+The floating StyleMatch Assistant calls Hugging Face Inference Providers from the backend. Create a Hugging Face token with **Inference Providers** permission in [Hugging Face token settings](https://huggingface.co/settings/tokens), then set these variables on the backend (never add the token to a `VITE_` variable or frontend deployment):
+
+```powershell
+$env:HF_TOKEN = 'hf_your_token'
+$env:HF_MODEL = 'Qwen/Qwen2.5-7B-Instruct'
+```
+
+Start or restart the backend after setting the variables. For production, add `HF_TOKEN` and optionally `HF_MODEL` to the backend host's environment settings. The default API URL is `https://router.huggingface.co/v1/chat/completions` and can be overridden with `HF_CHAT_COMPLETIONS_URL`. Available models and usage limits depend on your Hugging Face account and the selected inference provider.
+
+The assistant provides general styling advice only; it is not connected to current products, inventory, customer accounts, or orders. Chat messages are sent to Hugging Face to generate responses, so users should not include sensitive information.
+
 ---
 
 ## 6. Key Features Implemented
 
 1. **Atelier Home Page**: Editorial hero banner, trending complete looks, new season arrivals, shop by occasion, brand ethos.
-2. **AI Style Recommendations**: Algorithmic personal shopper factoring occasion, aesthetic style, budget ceiling, and color palette.
+2. **AI Style Recommendations & Fashion Assistant**: Rule-based personalized outfit recommendations plus an interactive Hugging Face-powered styling chatbot.
 3. **Visual Outfit Builder**: 5-slot interactive canvas (Top, Bottom, Outerwear, Footwear, Accessory) with real-time total price calculation and 1-click "Add Full Outfit to Bag" with bundle discount.
 4. **Catalog with Advanced Filters**: Category, brand, price slider, occasion, style aesthetic, sorting, and live search.
 5. **Product Detail**: High-res multi-angle photography, sizes, color swatches, similar garments, and matching outfits.

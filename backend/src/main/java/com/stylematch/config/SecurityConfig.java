@@ -66,6 +66,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/outfits/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/recommendations/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/recommendations/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/assistant/chat").permitAll()
                 // Webhook endpoint from Razorpay
                 .requestMatchers("/api/payments/webhook").permitAll()
                 // Swagger UI & OpenAPI Docs

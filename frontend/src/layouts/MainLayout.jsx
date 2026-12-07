@@ -1,6 +1,7 @@
 import React from 'react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import ChatAssistant from '../components/ChatAssistant';
 
 export default function MainLayout({ children }) {
   return (
@@ -10,6 +11,7 @@ export default function MainLayout({ children }) {
         {children}
       </main>
       <Footer />
+      <ChatAssistant />
     </div>
   );
 }
